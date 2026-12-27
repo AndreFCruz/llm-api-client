@@ -4,4 +4,3 @@ flake8-pyproject
 flake8
 mypy>=1.0
 isort
-pytest-xdist>=3

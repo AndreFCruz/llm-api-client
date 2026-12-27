@@ -1,102 +1,27 @@
-"""A list of all possible parameters for the OpenAI API and LiteLLM completion API.
+"""The OpenAI request params whose support depends on the model and provider.
 
-Taken from `litellm/main.py::completion` at
-https://github.com/BerriAI/litellm/blob/aa2fd29e48245f360e771a8810a69376464b195e/litellm/main.py#L700
+Sanitization drops only these, when LiteLLM does not list them for the model; every other parameter is passed
+through to the API call.
 """
 
-# OpenAI API completion params
-OPENAI_COMPLETION_PARAMS = [
+MODEL_DEPENDENT_PARAMS = frozenset({
     "functions",
     "function_call",
     "temperature",
-    "temperature",
     "top_p",
     "n",
-    "stream",
-    "stream_options",
     "stop",
     "max_tokens",
+    "max_completion_tokens",
     "presence_penalty",
     "frequency_penalty",
     "logit_bias",
     "user",
-    "request_timeout",
-    "api_base",
-    "api_version",
-    "api_key",
-    "deployment_id",
-    "organization",
-    "base_url",
-    "default_headers",
-    "timeout",
     "response_format",
     "seed",
     "tools",
     "tool_choice",
-    "max_retries",
     "parallel_tool_calls",
     "logprobs",
     "top_logprobs",
-    "extra_headers",
-]
-
-# LiteLLM completion params
-LITELLM_COMPLETION_PARAMS = [
-    "metadata",
-    "acompletion",
-    "atext_completion",
-    "text_completion",
-    "caching",
-    "mock_response",
-    "api_key",
-    "api_version",
-    "api_base",
-    "force_timeout",
-    "logger_fn",
-    "verbose",
-    "custom_llm_provider",
-    "litellm_logging_obj",
-    "litellm_call_id",
-    "use_client",
-    "id",
-    "fallbacks",
-    "azure",
-    "headers",
-    "model_list",
-    "num_retries",
-    "context_window_fallback_dict",
-    "retry_policy",
-    "roles",
-    "final_prompt_value",
-    "bos_token",
-    "eos_token",
-    "request_timeout",
-    "complete_response",
-    "self",
-    "client",
-    "rpm",
-    "tpm",
-    "max_parallel_requests",
-    "input_cost_per_token",
-    "output_cost_per_token",
-    "input_cost_per_second",
-    "output_cost_per_second",
-    "hf_model_name",
-    "model_info",
-    "proxy_server_request",
-    "preset_cache_key",
-    "caching_groups",
-    "ttl",
-    "cache",
-    "no-log",
-    "base_model",
-    "stream_timeout",
-    "supports_system_message",
-    "region_name",
-    "allowed_model_region",
-    "model_config",
-    "fastest_response",
-    "cooldown_time",
-]
-
-ALL_COMPLETION_PARAMS = OPENAI_COMPLETION_PARAMS + LITELLM_COMPLETION_PARAMS
+})

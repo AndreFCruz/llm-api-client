@@ -1,5 +1,5 @@
-litellm
+litellm>=1.74
+# Not imported by the package: a floor for LiteLLM's openai dependency
 openai>=2.0
 numpy
-tqdm
 pyrate-limiter>=4.1

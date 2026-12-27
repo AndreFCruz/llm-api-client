@@ -1,6 +1,18 @@
 """Fixtures for pytest tests in the project.
 """
+import types
+
+import litellm
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def no_context_size_env_vars(monkeypatch):
+    """Run each test without the environment variables that set the context size (the fallback is read at import)."""
+    import llm_api_client.api_client as api_client_module
+    monkeypatch.delenv("MAX_INPUT_TOKENS_OVERRIDE", raising=False)
+    monkeypatch.delenv("MAX_CONTEXT_TOKENS_FALLBACK", raising=False)
+    monkeypatch.setattr(api_client_module, "DEFAULT_MAX_CONTEXT_TOKENS", 100_000)
 
 
 @pytest.fixture(params=[
@@ -47,3 +59,16 @@ def test_messages(request):
         A list of message dictionaries with different configurations
     """
     return request.param
+
+
+@pytest.fixture
+def short_minute(monkeypatch):
+    """Make the rate limiters of clients created in the test use a 1-second "minute"."""
+    import llm_api_client.api_client as api_client_module
+    monkeypatch.setattr(api_client_module, "Duration", types.SimpleNamespace(MINUTE=1000))
+
+
+@pytest.fixture
+def own_success_callbacks(monkeypatch):
+    """Give the test its own litellm.success_callback list."""
+    monkeypatch.setattr(litellm, "success_callback", [])

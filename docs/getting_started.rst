@@ -4,25 +4,21 @@ Getting Started
 Installation
 ------------
 
-Install from PyPI:
-
 .. code-block:: bash
 
    pip install llm-api-client
 
+Set the credentials your LiteLLM provider expects, such as ``OPENAI_API_KEY`` (see
+:doc:`configuration`).
+
 Quick start
 -----------
-
-Create a simple client and make concurrent requests:
 
 .. code-block:: python
 
    from llm_api_client import APIClient
 
-   client = APIClient(
-       max_requests_per_minute=1000,
-       max_tokens_per_minute=100000,
-   )
+   client = APIClient(max_requests_per_minute=1000, max_tokens_per_minute=100_000)
 
    prompts = [
        "Explain the theory of relativity in simple terms.",
@@ -30,22 +26,18 @@ Create a simple client and make concurrent requests:
        "What is the capital of France?",
    ]
 
-   requests_data = [
-       {
-           "model": "gpt-3.5-turbo",
-           "messages": [{"role": "user", "content": prompt}],
-       }
+   requests = [
+       {"model": "gpt-4o-mini", "messages": [{"role": "user", "content": prompt}], "temperature": 0.4}
        for prompt in prompts
    ]
 
-   responses = client.make_requests(requests_data)
+   responses = client.make_requests(requests)
 
-   for i, response in enumerate(responses):
-       if response:
-           try:
-               print(response.choices[0].message.content)
-           except Exception:
-               print(response)
-       else:
-           print(f"Request {i+1} failed")
+   for response in responses:
+       if response is not None:
+           print(response.choices[0].message.content)
 
+Each request is a dict of ``litellm.completion`` arguments (the OpenAI format). The requests run
+concurrently, within the client's rate limits (OpenAI Tier 4 limits by default; see
+:doc:`configuration`), and the responses come back in request order. A request that fails gets
+``None``, and its error is logged at ERROR: ``make_requests`` does not raise.
