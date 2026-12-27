@@ -1,0 +1,6 @@
+# The oldest tested versions of the dependencies (numpy 1.26.4 is a tested baseline, not a minimum), as pip constraints:
+#   pip install ".[tests]" -c requirements/oldest.txt
+litellm==1.74.0
+openai==2.0.0
+numpy==1.26.4
+pyrate-limiter==4.1.0

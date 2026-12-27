@@ -161,11 +161,11 @@ class TestAPIClient:
         assert len(truncated_content) < 5000
 
     @patch('litellm.completion')
-    def test_rate_limiting_requests_per_minute(self, mock_completion):
+    def test_rate_limiting_requests_per_minute(self, mock_completion, short_minute):
         """Requests are sent in a burst until the RPM budget is used, then wait until a slot frees up."""
         call_times = record_call_times(mock_completion)
 
-        # Initialize client with max_RPM == 2
+        # Initialize client with max_RPM == 2 (per 1-second "minute")
         client = APIClient(max_requests_per_minute=2, max_tokens_per_minute=None)
 
         # Prepare 3 requests
@@ -181,19 +181,19 @@ class TestAPIClient:
         assert all(r is not None for r in results)
 
         # The first 2 requests are sent immediately, and the 3rd waits until the 1st request's
-        # slot frees up 60s later (with 0.5s tolerance for thread scheduling)
+        # slot frees up 1s later (with tolerance for thread scheduling)
         first, second, third = sorted(call_times)
-        assert second - first < 1
-        assert 59.5 <= third - first <= 62
+        assert second - first < 0.5
+        assert 0.9 <= third - first <= 2.5
 
     @patch('litellm.completion')
     @patch('litellm.token_counter')
-    def test_rate_limiting_tokens_per_minute(self, mock_token_counter, mock_completion):
+    def test_rate_limiting_tokens_per_minute(self, mock_token_counter, mock_completion, short_minute):
         """Requests are sent in a burst until the TPM budget is used, then wait until tokens free up."""
         call_times = record_call_times(mock_completion)
         mock_token_counter.return_value = 400
 
-        # Initialize client with max_TPM == 1000, so only 2 requests of 400 tokens fit per minute
+        # Initialize client with max_TPM == 1000, so only 2 requests of 400 tokens fit per (1-second) minute
         client = APIClient(max_requests_per_minute=None, max_tokens_per_minute=1000)
 
         # Prepare 3 requests
@@ -209,10 +209,10 @@ class TestAPIClient:
         assert all(r is not None for r in results)
 
         # The first 2 requests are sent immediately, and the 3rd waits until the 1st request's
-        # tokens free up 60s later (with 0.5s tolerance for thread scheduling)
+        # tokens free up 1s later (with tolerance for thread scheduling)
         first, second, third = sorted(call_times)
-        assert second - first < 1
-        assert 59.5 <= third - first <= 62
+        assert second - first < 0.5
+        assert 0.9 <= third - first <= 2.5
 
     @patch('litellm.completion')
     @patch('litellm.token_counter')

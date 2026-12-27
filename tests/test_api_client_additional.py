@@ -1,6 +1,7 @@
 """
 Additional edge-case tests for APIClient not covered in the main test file.
 """
+import logging
 from unittest.mock import patch
 
 from llm_api_client import APIClient
@@ -17,33 +18,22 @@ def test_get_max_context_tokens_fallback_on_error(mock_get_model_info):
     assert max_tokens >= 100_000
 
 
-@patch("litellm.token_counter")
-def test_count_messages_tokens_timeout_and_exception_paths(mock_token_counter):
+def test_a_failing_token_counter_logs_one_warning_and_returns_the_approximation(caplog):
     client = APIClient()
     messages = [
         {"role": "user", "content": "hello"},
         {"role": "assistant", "content": "world"},
     ]
 
-    # Simulate timeout via concurrent.futures.TimeoutError from future.result
-    class _Timeout(Exception):
-        pass
+    with patch("litellm.token_counter", side_effect=RuntimeError("no tokenizer")), \
+            caplog.at_level(logging.WARNING, logger="llm_api_client"):
+        approx_tokens = client.count_messages_tokens(messages, model="gpt-3.5-turbo")
 
-    from concurrent.futures import TimeoutError as FuturesTimeout
-
-    def timeout_side_effect(*args, **kwargs):
-        raise FuturesTimeout()
-
-    mock_token_counter.side_effect = timeout_side_effect
-    approx_tokens = client.count_messages_tokens(messages, model="gpt-3.5-turbo", timeout=0.01)
-    # Rough approximation is char_len // 3
-    expected = (len("hello") + len("world")) // 3
-    assert approx_tokens == expected
-
-    # Generic exception path
-    mock_token_counter.side_effect = RuntimeError("other error")
-    approx_tokens2 = client.count_messages_tokens(messages, model="gpt-3.5-turbo")
-    assert approx_tokens2 == expected
+    assert approx_tokens == len("helloworld") // 3  # the rough approximation
+    (record,) = [r for r in caplog.records if r.name == "llm_api_client.api_client"]
+    assert record.levelno == logging.WARNING
+    assert "no tokenizer" in record.getMessage()
+    assert "timed out" not in record.getMessage()
 
 
 @patch("litellm.get_supported_openai_params")
@@ -56,7 +46,7 @@ def test_remove_unsupported_params_preserves_provider_specific(mock_get_params):
         "messages": [{"role": "user", "content": "hi"}],
         "max_tokens": 10,
         "temperature": 0.5,
-        "provider_x": 123,  # not in ALL_COMPLETION_PARAMS => should be preserved
+        "provider_x": 123,  # not a model-dependent param => should be preserved
         # Use a param that is OpenAI-known but not in supported list returned
         # by mock_get_params above, so it should be dropped.
         "tools": [],

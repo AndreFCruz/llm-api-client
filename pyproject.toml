@@ -1,11 +1,12 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "llm-api-client"
 description = "A client for interacting with LLM completion APIs and tracking usage."
-license = {file = "LICENSE"}
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Andre F. Cruz" },
 ]
@@ -16,7 +17,6 @@ keywords = ["llm", "api", "client"]
 # PyPI classifiers, see https://pypi.org/classifiers/
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "License :: OSI Approved :: MIT License",
     "Intended Audience :: Developers",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -28,7 +28,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 
-version = "0.1.8"
+version = "0.2.0"
 requires-python = ">=3.11"   # NOTE: Must use Python 3.11 or higher
 
 # These are defined below dynamically:
@@ -76,7 +76,8 @@ minversion = "8.0"
 testpaths = [
     "tests",
 ]
-addopts = "-n auto"
+# A test that hangs prints the traceback of every thread after this many seconds
+faulthandler_timeout = 120
 
 # isort
 [tool.isort]
@@ -118,12 +119,20 @@ env_list =
     lint
     type
 
+[gh-actions]
+python =
+    3.11: py311, lint, type
+    3.12: py312
+    3.13: py313
+    3.14: py314
+
 [testenv]
 description = run unit tests
 deps =
     pytest>=8
     coverage>=7
-    pytest-xdist>=3
+set_env =
+    LITELLM_LOCAL_MODEL_COST_MAP = True
 commands =
     coverage erase
     coverage run -m pytest {posargs:tests}
